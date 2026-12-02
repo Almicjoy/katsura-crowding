@@ -1,4 +1,6 @@
-export const API_BASE = import.meta.env.VITE_API_BASE || "";
+export const API_BASE =
+  import.meta.env.VITE_API_BASE ||
+  "https://www.katsura-crowding-api-test.vercel.app";
 export const DAY_ENDPOINT = "/api/history_day_cache"; // file name of your history_day function
 
 // Replace SENSORS in src/config.js with this, and update CAMPUS to the centre of the pins.

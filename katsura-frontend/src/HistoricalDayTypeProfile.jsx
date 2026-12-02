@@ -41,7 +41,7 @@ export default function HistoricalDayTypeProfile({ sensorId }) {
     setProfile(null);
     const params = new URLSearchParams({ sensor: sensorId, day_type: dayType, lookback_days: "365" });
     if (selectedWeekday != null) params.set("weekday", String(selectedWeekday));
-    fetch(`/api/historical_daytype_profile?${params}`, { cache: "no-store" })
+    fetch(`${API_BASE}/api/historical_daytype_profile?${params}`)
       .then(async (res) => {
         const contentType = res.headers.get("content-type") || "";
         if (!contentType.includes("application/json")) {
