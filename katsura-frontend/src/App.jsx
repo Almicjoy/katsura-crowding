@@ -462,9 +462,6 @@ export default function App() {
         dayChart={
           <div className="card">
             <div className="bar">
-              <h2 className="sec">
-                Device count per {aggregation} minutes — Day Chart V2
-              </h2>
               <div className="refresh">
                 {updated && (
                   <span className="muted">

@@ -453,10 +453,10 @@ export default function DayChartV2({
       </div>
 
       <div className="legend">
-        <span><i className="sw" style={{ display: "inline-block", width: 20, height: 0, borderTop: "1.25px solid #E8EDF2" }} />Actual observed count (step line)</span>
-        <span><i className="sw barbox" style={{ background: neutral, opacity: 1, filter: "none", border: "none" }} />Observed count (up to mean)</span>
-        <span><i className="sw barbox" style={{ background: positive, opacity: 1, filter: "none", border: "none" }} />Above historical mean (excess only)</span>
-        <span><i className="sw barbox" style={{ background: negative, opacity: 1, filter: "none", border: "none" }} />Below historical mean (shortfall only)</span>
+        <span><i className="sw" style={{ display: "inline-block", width: 20, height: 0, borderTop: "1.25px solid #E8EDF2" }} />Observed count</span>
+        <span><i className="sw barbox" style={{ background: neutral, opacity: 1, filter: "none", border: "none" }} />Matched with historical mean</span>
+        <span><i className="sw barbox" style={{ background: positive, opacity: 1, filter: "none", border: "none" }} />Above historical mean</span>
+        <span><i className="sw barbox" style={{ background: negative, opacity: 1, filter: "none", border: "none" }} />Below historical mean</span>
         {comparisonData && <span><i className="sw" style={{ display: "inline-block", width: 20, height: 0, borderTop: "1.5px dashed #C4A1FF" }} />{dl(comparisonDate)} (comparison day)</span>}
         <span><i className="sw rainbox" />Rain, mm per hour{rainMax > 0 ? ` (tallest bar ${rainMax.toFixed(1)} mm)` : " (none)"}</span>
       </div>
