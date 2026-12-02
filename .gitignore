@@ -233,3 +233,22 @@ cython_debug/
 
 
 data
+
+# ==========================================
+# Prediction project - generated files
+# ==========================================
+
+/crowding-prediction/reports/
+/crowding-prediction/output/
+/crowding-prediction/outputs/
+
+# Training caches and generated datasets
+/crowding-prediction/cache/
+/crowding-prediction/data/cache/
+
+# Trained model artifacts
+/crowding-prediction/models/*.pkl
+/crowding-prediction/models/*.joblib
+
+# Keep example environment files
+!.env.example

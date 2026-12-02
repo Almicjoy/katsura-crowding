@@ -22,7 +22,7 @@ JST = ZoneInfo("Asia/Tokyo")
 SLOTS = 12            # 5-minute slots per hour
 BATCH = 16            # parallel JRISS requests
 FETCH_BUDGET_S = 8    # stop backfilling after this; the next request continues
-PHASE_LABEL = {"classes": "in session", "exams": "exam/feedback week",
+PHASE_LABEL = {"classes": "in session", "exams-feedback": "exam/feedback week",
                "break": "break", "unknown": "outside calendar"}
 
 

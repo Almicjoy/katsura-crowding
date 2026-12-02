@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import "./AppConfig.css";
 import { CAMPUS, SENSORS } from "./config.js";
 
-import WeekdayProfile from "./WeekdayProfile.jsx";
 import LiveMap from "./LiveMap.jsx";
-import DayChart from "./DayChart.jsx";
+import DayChartV2 from "./DayChartV2.jsx";
+import HistoricalDayTypeProfile from "./HistoricalDayTypeProfile.jsx";
 import Survey from "./Survey.jsx";
 import WeatherCrowding from "./WeatherCrowding.jsx";
 import Dashboard from "./Dashboard.jsx";
@@ -59,45 +59,9 @@ function useDay(sensor, date, dayRefresh) {
         comps: p.comps.map((c) => (c.date === d ? { ...c, data, pending: false } : c)),
       }));
 
-    cached(`/api/day_info?date=${date}`, { date, maxAge: INFO_MAX_AGE_MS, force })
-      .then(({ body: info }) => {
-        const cands = [];
-        const add = (e, label) => {
-          if (e.date !== date && e.date <= today() && !cands.some((c) => c.date === e.date))
-            cands.push({ date: e.date, label, kind: dayKind(e) });
-        };
-        info.equivalents.forEach((e) =>
-          add(
-            e,
-            `${e.semester}${
-              e.session != null &&
-              e.session !== "null" &&
-              e.weekday
-                ? `, ${ordinal(e.session)} ${e.weekday}`
-                : ""
-            }`
-          )
-        );
-        add(info.last_year.same_weekday, "Last year, same weekday");
-        add(info.last_year.same_date, "Last year, same date");
-        const list = cands.slice(0, 5).map((c, i) => ({ ...c, color: COLORS[i % COLORS.length] }));
-        patch((p) => ({
-          ...p,
-          info,
-          comps: list.map((c) => ({
-            ...c,
-            data: force ? p.comps.find((o) => o.date === c.date)?.data : undefined,
-            pending: true,
-          })),
-        }));
-        list.forEach((c) =>
-          cached(dayUrl(sensor, c.date), { date: c.date, maxAge: ageFor(c.date), force }).then(
-            (e) => fill(c.date, e.body),
-            () => fill(c.date, null),
-          ),
-        );
-      })
-      .catch(() => patch((p) => ({ ...p, info: null })));
+    cached(`/api/day_info_2?date=${date}`, { date, maxAge: INFO_MAX_AGE_MS, force })
+      .then(({ body }) => patch((p) => ({ ...p, info: body, comps: [] })))
+      .catch(() => patch((p) => ({ ...p, info: null, comps: [] })));
 
     return () => {
       dead = true;
@@ -197,6 +161,40 @@ export default function App() {
   const [customDate, setCustomDate] = useState("");
   const [comparisonLoading, setComparisonLoading] = useState(false);
   const [comparisonError, setComparisonError] = useState("");
+  // DayChart V2: historical mean for the selected sensor and academic day type.
+  const [historicalDayTypeProfile, setHistoricalDayTypeProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileError, setProfileError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    setHistoricalDayTypeProfile(null);
+    setProfileLoading(true);
+    setProfileError("");
+
+    const url =
+      `/api/day_type_profile?sensor=${encodeURIComponent(sensorId)}` +
+      `&date=${encodeURIComponent(date)}`;
+
+    // Keep the profile fresh while Redis is still backfilling historical days.
+    cached(url, { date, maxAge: 30_000, force: dayRefresh > 0 })
+      .then(({ body }) => {
+        if (cancelled) return;
+        if (!Array.isArray(body?.slot_counts) || body.slot_counts.length !== 288) {
+          throw new Error("Historical profile response must contain 288 slot_counts");
+        }
+        setHistoricalDayTypeProfile(body);
+        setProfileLoading(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setProfileError(err.message || "Unable to load historical profile");
+        setProfileLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [sensorId, date, dayRefresh]);
+
   useEffect(() => {
     if (!configOpen) return;
     const previousOverflow = document.body.style.overflow;
@@ -308,7 +306,16 @@ export default function App() {
   ];
   const rain = range.map((h) => data?.hours?.[h]?.weather?.precipitation_mm ?? null);
   const daily = data?.weather?.daily;
-  const kind = dayKind(info);
+  const dayTypeLabels = {
+    class_weekday: "Class weekday",
+    non_class_weekday: "Non-class weekday",
+    weekend: "Weekend",
+    holiday: "Holiday",
+  };
+  const kind = info?.day_type
+    ? (dayTypeLabels[info.day_type] ?? info.day_type.replaceAll("_", " "))
+    : dayKind(info);
+
 
   const tip = (h) => {
     const x = data?.hours?.[h];
@@ -368,7 +375,7 @@ export default function App() {
         <div className="header-brand">
           <img
             src="/kyodai-logo.svg"
-            alt="Katsura campus crowding logo"
+            alt="Katsura Campus WiFi Activity logo"
             className="header-logo"
           />
         </div>
@@ -379,6 +386,12 @@ export default function App() {
           <h1>Katsura Campus WiFi Times</h1>
         </div>
       </header>
+
+      <p className="muted" style={{ fontSize: 12, lineHeight: 1.5, margin: "10px 0 6px" }}>
+        <strong>About WiFi Activity:</strong> WiFi device counts are used as a proxy for crowding on campus.
+        Device counts do not necessarily equal the number of people present: a person may carry
+        multiple devices, some devices may not be detected, and detection rates can vary.
+      </p>
 
       <div className="page-subheader">
         <div className="date-row">
@@ -482,51 +495,57 @@ export default function App() {
 
         dayChart={
           <div className="card">
-
             <div className="bar">
               <h2 className="sec">
-                Device count per {aggregation} minutes
+                Device count per {aggregation} minutes — Day Chart V2
               </h2>
-
               <div className="refresh">
                 {updated && (
                   <span className="muted">
-                    Updated{" "}
-                    {new Date(updated).toLocaleString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      hour: "numeric",
-                      minute: "2-digit",
+                    Updated {new Date(updated).toLocaleString("en-US", {
+                      month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
                     })}
                   </span>
                 )}
-
-                <button
-                  className="btn"
-                  onClick={() => setDayRefresh(prev => prev + 1)}
-                  disabled={busy}
-                >
-                  {busy ? "Loading…" : "Refresh data"}
+                <button className="btn" onClick={() => setDayRefresh(prev => prev + 1)} disabled={busy || profileLoading}>
+                  {busy || profileLoading ? "Loading…" : "Refresh data"}
                 </button>
               </div>
             </div>
 
             {error ? (
               <p className="err">
-                {error.status === 404
-                  ? "No data is available for this date and sensor."
-                  : `Could not load data: ${error.message}`}
+                Could not load daily WiFi activity data.
               </p>
             ) : loading ? (
               <p className="muted">Loading…</p>
             ) : (
-              <DayChart
-                key={`${sensorId}-${date}`}
-                date={date}
-                data={data}
-                comps={comps.filter((c, i) => isOn(c, i))}
-                range={range}
-                aggregation={aggregation}
+            <>
+              {profileLoading && <p className="muted">Loading historical day-type average…</p>}
+              {profileError && <p className="err">Historical average: {profileError}</p>}
+              {!profileLoading && !profileError && historicalDayTypeProfile?.sample_days === 0 && (
+                <p className="muted">No matching historical days are cached yet. Refresh to continue backfilling.</p>
+              )}
+              {historicalDayTypeProfile?.sample_days > 0 && (
+                <p className="muted">
+                  Reference: {historicalDayTypeProfile.day_type?.replaceAll("_", " ")}
+                  {historicalDayTypeProfile.day_type?.includes("weekday")
+                    ? ` (${historicalDayTypeProfile.weekday})` : ""}
+                  {` · ${historicalDayTypeProfile.sample_days} historical days`}
+                  {historicalDayTypeProfile.pending_days > 0
+                    ? ` · ${historicalDayTypeProfile.pending_days} still pending` : ""}
+                </p>
+              )}
+              <DayChartV2
+              comparisonData={comparisonData && comparisonDate !== date ? comparisonData : null}
+              comparisonDate={comparisonDate}
+              key={`${sensorId}-${date}-v2`}
+              date={date}
+              data={data}
+              dayType={historicalDayTypeProfile?.day_type}
+              dayTypeProfile={historicalDayTypeProfile}
+              range={range}
+              aggregation={aggregation}
               >
                 {/* Custom comparison date controls */}
                 <div className="custom-compare">
@@ -559,72 +578,15 @@ export default function App() {
                     </button>
                   )}
                 </div>
-
-                {/* Automatically suggested comparison days */}
-                <div className="chips" aria-label="Comparison days">
-                  {comps.map((c, i) => (
-                    <button
-                      key={c.date}
-                      className={`chip ${isOn(c, i) ? "on" : ""}`}
-                      style={{ "--c": c.color }}
-                      disabled={!c.data}
-                      onClick={() =>
-                        setShown({
-                          ...shown,
-                          [c.date]: !isOn(c, i),
-                        })
-                      }
-                      title={c.data ? "" : "No data for this day"}
-                    >
-                      {dl(c.date)}, {c.label}
-                      {c.kind && `, ${c.kind}`}
-                      {wd(c.date) !== wd(date) && ", different weekday"}
-                      {c.pending
-                        ? " (loading…)"
-                        : !c.data
-                          ? " (no data)"
-                          : ""}
-                    </button>
-                  ))}
-
-                  {info === undefined && (
-                    <span className="muted">
-                      Finding comparison days…
-                    </span>
-                  )}
-                </div>
-
-                {/* Custom comparison loading/error messages */}
-                {comparisonLoading && (
-                  <p className="muted">
-                    Loading comparison data…
-                  </p>
-                )}
-
-                {comparisonError && (
-                  <p className="err">
-                    {comparisonError}
-                  </p>
-                )}
-              </DayChart>
+                {comparisonLoading && <p className="muted">Loading comparison data…</p>}
+                {comparisonError && <p className="err">{comparisonError}</p>}
+              </DayChartV2>
+            </>
             )}
           </div>
         }
 
-        weekdayProfile={
-          <WeekdayProfile
-            sensorId={sensorId}
-            date={date}
-            isClassDay={info?.is_class_day}
-            from={lo}
-            to={hi}
-            refresh={weekdayRefresh}
-            onRefresh={() => setWeekdayRefresh(prev => prev + 1)}
-            overlay={Array.from({ length: 24 }, (_, h) =>
-              aggregateHour(data?.hours?.[h], aggregation)
-            )}
-          />
-        }
+        weekdayProfile={<HistoricalDayTypeProfile sensorId={sensorId} />}
         weatherCrowding={
           <WeatherCrowding
             sensorId={sensorId}
@@ -649,7 +611,7 @@ export default function App() {
 
           <div className="footer-content">
             <p className="footer-description">
-              Katsura Campus Crowding Research by ITS Lab, Kyoto University.
+              Katsura Campus WiFi Activity Research by ITS Lab, Kyoto University.
             </p>
 
             <div className="footer-meta">
