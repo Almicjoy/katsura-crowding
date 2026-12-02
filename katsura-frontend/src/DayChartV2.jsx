@@ -308,7 +308,7 @@ export default function DayChartV2({
             );
           })}
 
-          {/* Thin yellow-green step line: each horizontal tread rests at the
+          {/* Thin bright gray-white step line: each horizontal tread rests at the
               actual count for its full interval. Missing values break the line;
               zero is a valid count and remains on the baseline. */}
           {(() => {
@@ -336,7 +336,7 @@ export default function DayChartV2({
             if (d) paths.push(d);
             return paths.map((path, i) => (
               <path key={`actual-step-${i}`} d={path} fill="none"
-                stroke="#C7F36B" strokeWidth="1.25"
+                stroke="#E8EDF2" strokeWidth="1.25"
                 strokeLinejoin="miter" strokeLinecap="butt"
                 pointerEvents="none" />
             ));
@@ -453,7 +453,7 @@ export default function DayChartV2({
       </div>
 
       <div className="legend">
-        <span><i className="sw" style={{ display: "inline-block", width: 20, height: 0, borderTop: "1.25px solid #C7F36B" }} />Actual observed count (step line)</span>
+        <span><i className="sw" style={{ display: "inline-block", width: 20, height: 0, borderTop: "1.25px solid #E8EDF2" }} />Actual observed count (step line)</span>
         <span><i className="sw barbox" style={{ background: neutral, opacity: 1, filter: "none", border: "none" }} />Observed count (up to mean)</span>
         <span><i className="sw barbox" style={{ background: positive, opacity: 1, filter: "none", border: "none" }} />Above historical mean (excess only)</span>
         <span><i className="sw barbox" style={{ background: negative, opacity: 1, filter: "none", border: "none" }} />Below historical mean (shortfall only)</span>
