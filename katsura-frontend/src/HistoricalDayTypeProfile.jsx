@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { api } from "./lib.js";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const TYPES = [
@@ -41,19 +42,11 @@ export default function HistoricalDayTypeProfile({ sensorId }) {
     setProfile(null);
     const params = new URLSearchParams({ sensor: sensorId, day_type: dayType, lookback_days: "365" });
     if (selectedWeekday != null) params.set("weekday", String(selectedWeekday));
-    fetch(`${API_BASE}/api/historical_daytype_profile?${params}`)
-      .then(async (res) => {
-        const contentType = res.headers.get("content-type") || "";
-        if (!contentType.includes("application/json")) {
-          throw new Error(
-            `Historical profile API returned ${res.status} ${res.statusText || ""} (${contentType || "unknown content type"}) instead of JSON. ` +
-            `Check that /api/historical_daytype_profile is deployed and your local Vite /api proxy is configured. ` +
-            `Requested: ${res.url}`
-          );
+    api(`/api/historical_daytype_profile?${params.toString()}`)
+      .then((body) => {
+        if (!Array.isArray(body?.slot_counts) || body.slot_counts.length !== 288) {
+          throw new Error("Expected 288 five-minute periods");
         }
-        const body = await res.json();
-        if (!res.ok) throw new Error(body.error || `Historical profile API error (${res.status})`);
-        if (!Array.isArray(body.slot_counts) || body.slot_counts.length !== 288) throw new Error("Expected 288 five-minute periods");
         return body;
       })
       .then((body) => { if (!cancelled) setProfile(body); })

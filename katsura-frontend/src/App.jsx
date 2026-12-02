@@ -161,40 +161,6 @@ export default function App() {
   const [customDate, setCustomDate] = useState("");
   const [comparisonLoading, setComparisonLoading] = useState(false);
   const [comparisonError, setComparisonError] = useState("");
-  // DayChart V2: historical mean for the selected sensor and academic day type.
-  const [historicalDayTypeProfile, setHistoricalDayTypeProfile] = useState(null);
-  const [profileLoading, setProfileLoading] = useState(true);
-  const [profileError, setProfileError] = useState("");
-
-  useEffect(() => {
-    let cancelled = false;
-    setHistoricalDayTypeProfile(null);
-    setProfileLoading(true);
-    setProfileError("");
-
-    const url =
-      `/api/day_type_profile?sensor=${encodeURIComponent(sensorId)}` +
-      `&date=${encodeURIComponent(date)}`;
-
-    // Keep the profile fresh while Redis is still backfilling historical days.
-    cached(url, { date, maxAge: 30_000, force: dayRefresh > 0 })
-      .then(({ body }) => {
-        if (cancelled) return;
-        if (!Array.isArray(body?.slot_counts) || body.slot_counts.length !== 288) {
-          throw new Error("Historical profile response must contain 288 slot_counts");
-        }
-        setHistoricalDayTypeProfile(body);
-        setProfileLoading(false);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setProfileError(err.message || "Unable to load historical profile");
-        setProfileLoading(false);
-      });
-
-    return () => { cancelled = true; };
-  }, [sensorId, date, dayRefresh]);
-
   useEffect(() => {
     if (!configOpen) return;
     const previousOverflow = document.body.style.overflow;
@@ -507,8 +473,8 @@ export default function App() {
                     })}
                   </span>
                 )}
-                <button className="btn" onClick={() => setDayRefresh(prev => prev + 1)} disabled={busy || profileLoading}>
-                  {busy || profileLoading ? "Loading…" : "Refresh data"}
+                <button className="btn" onClick={() => setDayRefresh(prev => prev + 1)} disabled={busy}>
+                  {busy ? "Loading…" : "Refresh data"}
                 </button>
               </div>
             </div>
@@ -521,29 +487,14 @@ export default function App() {
               <p className="muted">Loading…</p>
             ) : (
             <>
-              {profileLoading && <p className="muted">Loading historical day-type average…</p>}
-              {profileError && <p className="err">Historical average: {profileError}</p>}
-              {!profileLoading && !profileError && historicalDayTypeProfile?.sample_days === 0 && (
-                <p className="muted">No matching historical days are cached yet. Refresh to continue backfilling.</p>
-              )}
-              {historicalDayTypeProfile?.sample_days > 0 && (
-                <p className="muted">
-                  Reference: {historicalDayTypeProfile.day_type?.replaceAll("_", " ")}
-                  {historicalDayTypeProfile.day_type?.includes("weekday")
-                    ? ` (${historicalDayTypeProfile.weekday})` : ""}
-                  {` · ${historicalDayTypeProfile.sample_days} historical days`}
-                  {historicalDayTypeProfile.pending_days > 0
-                    ? ` · ${historicalDayTypeProfile.pending_days} still pending` : ""}
-                </p>
-              )}
               <DayChartV2
+               sensorId={sensorId}
+               refreshKey={dayRefresh}
               comparisonData={comparisonData && comparisonDate !== date ? comparisonData : null}
               comparisonDate={comparisonDate}
               key={`${sensorId}-${date}-v2`}
               date={date}
               data={data}
-              dayType={historicalDayTypeProfile?.day_type}
-              dayTypeProfile={historicalDayTypeProfile}
               range={range}
               aggregation={aggregation}
               >

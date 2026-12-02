@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { dl, hl, tl, fmt, aggregateSlots, aggregateHour } from "./lib.js";
+import { api, dl, hl, tl, fmt, aggregateSlots, aggregateHour } from "./lib.js";
 
 /**
  * 5- or 15-minute histogram for the selected day and its day-type historical profile,
  * plus the weather, rain and comparison details for the hovered / selected hour underneath.
  *
- * Props: date, data (the day's response), dayType, dayTypeProfile (288 five-minute means or {hours}),
+ * Props: sensorId, date, data (the day's response), refreshKey,
  *        range (list of hours to show), aggregation (5 or 15), children (rendered under the legend)
  * Give it key={`${sensorId}-${date}`} so the selected hour resets when the day or sensor changes.
  */
 export default function DayChartV2({
+  sensorId,
   date,
   data,
-  dayType = null,
-  dayTypeProfile = null,
+  refreshKey = 0,
   comparisonData = null,
   comparisonDate = "",
   range = [],
@@ -25,6 +25,33 @@ export default function DayChartV2({
   const [sel, setSel] = useState(null);
   const [hov, setHov] = useState(null);
   const [selectedSlot, setSelectedSlot] = useState(null);
+  const [dayTypeProfile, setDayTypeProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileError, setProfileError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    setDayTypeProfile(null);
+    setProfileLoading(true);
+    setProfileError("");
+
+    const params = new URLSearchParams({ sensor: sensorId, date });
+    // Refreshes use the same centralized API helper as the historical profile chart.
+    if (refreshKey > 0) params.set("_", String(Date.now()));
+
+    api(`/api/day_type_profile?${params.toString()}`)
+      .then((body) => {
+        if (!Array.isArray(body?.slot_counts) || body.slot_counts.length !== 288) {
+          throw new Error("Historical profile response must contain 288 slot_counts");
+        }
+        if (!cancelled) setDayTypeProfile(body);
+      })
+      .catch((err) => { if (!cancelled) setProfileError(err.message || "Unable to load historical profile"); })
+      .finally(() => { if (!cancelled) setProfileLoading(false); });
+
+    return () => { cancelled = true; };
+  }, [sensorId, date, refreshKey]);
+
 
   // Always work with a valid, non-empty list of hours.
   const hours = Array.isArray(range)
@@ -204,6 +231,19 @@ export default function DayChartV2({
 
   return (
     <div>
+      {profileLoading && <p className="muted">Loading historical day-type average…</p>}
+      {profileError && <p className="err">Historical average: {profileError}</p>}
+      {!profileLoading && !profileError && dayTypeProfile?.sample_days === 0 && (
+        <p className="muted">No matching historical days are cached yet. Refresh to continue backfilling.</p>
+      )}
+      {dayTypeProfile?.sample_days > 0 && (
+        <p className="muted">
+          Reference: {dayTypeProfile.day_type?.replaceAll("_", " ")}
+          {dayTypeProfile.day_type?.includes("weekday") ? ` (${dayTypeProfile.weekday})` : ""}
+          {` · ${dayTypeProfile.sample_days} historical days`}
+          {dayTypeProfile.pending_days > 0 ? ` · ${dayTypeProfile.pending_days} still pending` : ""}
+        </p>
+      )}
       <div ref={box} className="chartbox">
         <svg
           viewBox={`0 0 ${w} ${H}`}
@@ -296,7 +336,7 @@ export default function DayChartV2({
             if (d) paths.push(d);
             return paths.map((path, i) => (
               <path key={`actual-step-${i}`} d={path} fill="none"
-                stroke="#F1F5F9" strokeWidth="1.25"
+                stroke="#C7F36B" strokeWidth="1.25"
                 strokeLinejoin="miter" strokeLinecap="butt"
                 pointerEvents="none" />
             ));
@@ -413,7 +453,7 @@ export default function DayChartV2({
       </div>
 
       <div className="legend">
-        <span><i className="sw" style={{ display: "inline-block", width: 20, height: 0, borderTop: "1.25px solid #F1F5F9" }} />Actual observed count (step line)</span>
+        <span><i className="sw" style={{ display: "inline-block", width: 20, height: 0, borderTop: "1.25px solid #C7F36B" }} />Actual observed count (step line)</span>
         <span><i className="sw barbox" style={{ background: neutral, opacity: 1, filter: "none", border: "none" }} />Observed count (up to mean)</span>
         <span><i className="sw barbox" style={{ background: positive, opacity: 1, filter: "none", border: "none" }} />Above historical mean (excess only)</span>
         <span><i className="sw barbox" style={{ background: negative, opacity: 1, filter: "none", border: "none" }} />Below historical mean (shortfall only)</span>
