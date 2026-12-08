@@ -1,0 +1,46 @@
+{
+  "sensor_id": "AMPM18-KJ016",
+  "variant": "LSTM-2",
+  "lookback": 12,
+  "horizon": 4,
+  "interval_minutes": 5,
+  "units": 64,
+  "learning_rate": 0.001,
+  "sequence_features": [
+    "users",
+    "historical_profile"
+  ],
+  "context_features": [
+    "historical_profile_future_5min",
+    "historical_profile_future_10min",
+    "historical_profile_future_15min",
+    "historical_profile_future_20min"
+  ],
+  "preprocessing_file": "preprocessing.joblib",
+  "model_file": "model.keras",
+  "seed": 42,
+  "preprocessing_fit": "first 80% of eligible dates (training split only)",
+  "training_data_file": "data/experiments/ltsm/prepared_5min.csv",
+  "training_data_sha256": "a1b7e35a6c186bdd34ffaa03c9d88efe5fc8daa8af8232d8e6d3565b88d2d575",
+  "historical_profile_cache_file": "data/cache/historical_profiles/profiles_80bee09a347a9714996e.pkl",
+  "train_first_date": "2021-10-08",
+  "train_last_date": "2025-11-25",
+  "test_first_date": "2025-11-26",
+  "test_last_date": "2026-12-05",
+  "day_type_categories": [
+    "class_weekday",
+    "non_class_weekday",
+    "weekend",
+    "holiday"
+  ],
+  "academic_phase_categories": [
+    "adjustment",
+    "classes",
+    "exams",
+    "summer_break",
+    "winter_break",
+    "spring_break",
+    "other"
+  ],
+  "prediction_contract": "last 12 consecutive completed 5-minute slots, four direct future slots, same local day"
+}

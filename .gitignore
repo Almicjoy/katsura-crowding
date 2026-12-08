@@ -252,3 +252,9 @@ data
 
 # Keep example environment files
 !.env.example
+
+# Uncompressed historical profile caches
+models/lstm/historical_profiles/*.pkl
+
+# macOS metadata
+.DS_Store
