@@ -63,9 +63,15 @@ def load_bundle(sensor, variant):
     if config.get('sensor_id') != sensor or config.get('variant') != variant:
         raise RuntimeError('Model config does not match its deployment folder')
     # Load only the filenames from our fixed, trusted bundle contract.
-    for filename in ('model.keras', 'preprocessing.joblib'):
+    for filename in ('model.tflite', 'preprocessing.joblib'):
         if not (folder / filename).is_file():
-            raise FileNotFoundError(f'Missing deployment artifact: {filename}')
+            raise FileNotFoundError(
+                f'Missing deployment artifact: {filename}'
+            )
+
+    from src.litert_lstm import LiteRTLSTM
+
+    model = LiteRTLSTM(folder / 'model.tflite')
     import tensorflow as tf
     model = tf.keras.models.load_model(folder / 'model.keras', compile=False)
     prep = joblib.load(folder / 'preprocessing.joblib')  # trusted build artifacts only

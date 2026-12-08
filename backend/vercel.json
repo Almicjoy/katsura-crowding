@@ -4,8 +4,7 @@
   "functions": {
     "api/predict_20min_auto.py": {
       "includeFiles": "models/lstm/**",
-      "excludeFiles": "models/lstm/historical_profiles/*.pkl",
-      "maxDuration": 60
+      "excludeFiles": "models/lstm/**/*.{keras,pkl,npz}"
     }
   }
 }
