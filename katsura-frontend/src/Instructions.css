@@ -1,0 +1,379 @@
+
+/* ========================================
+   Header help button
+   ======================================== */
+
+.header-help-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 38px;
+
+  background: var(--bg);
+  color: var(--mute);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+
+  cursor: pointer;
+}
+
+.header-help-button:hover {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.header-help-button.active {
+  color: #0284c7;
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+}
+
+/* ========================================
+   Instructions panel
+   ======================================== */
+
+#dashboard-instructions {
+  display: block;
+  position: relative;
+  box-sizing: border-box;
+
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+
+  margin: 12px 0 20px;
+  padding: 20px 24px;
+
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+/* ========================================
+   Prevent global SVG styling conflicts
+   ======================================== */
+
+.header-help-button svg,
+#dashboard-instructions svg {
+  display: block !important;
+
+  width: 18px !important;
+  height: 18px !important;
+
+  min-width: 18px !important;
+  min-height: 18px !important;
+
+  max-width: 18px !important;
+  max-height: 18px !important;
+
+  flex: 0 0 18px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* ========================================
+   Panel title
+   ======================================== */
+
+#dashboard-instructions .instructions-top {
+  display: grid !important;
+  grid-template-columns: 24px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 10px;
+
+  width: 100%;
+  height: auto;
+  min-height: 0;
+
+  margin: 0;
+  padding: 0;
+}
+
+#dashboard-instructions .instructions-title-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 24px;
+  height: 24px;
+
+  color: #0284c7;
+}
+
+#dashboard-instructions .instructions-title-icon svg {
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  max-width: 20px !important;
+  min-height: 20px !important;
+  max-height: 20px !important;
+}
+
+#dashboard-instructions #instructions-title {
+  display: block !important;
+  position: static !important;
+
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+
+  margin: 0 !important;
+  padding: 0 !important;
+
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.4;
+  text-align: left;
+
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  white-space: normal !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+}
+
+/* Close icon */
+
+#dashboard-instructions .instructions-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+
+  margin: 0;
+  padding: 0;
+
+  background: transparent;
+  color: var(--mute);
+  border: none;
+  border-radius: 6px;
+
+  cursor: pointer;
+}
+
+.instructions-close:hover {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+/* ========================================
+   Introduction
+   ======================================== */
+
+#dashboard-instructions .instructions-intro {
+  display: block;
+  margin: 10px 0 16px;
+  padding: 0 0 14px;
+
+  color: var(--mute);
+  font-size: 13px;
+  line-height: 1.65;
+
+  border-bottom: 1px solid var(--line);
+}
+
+/* ========================================
+   Instructions grid
+   ======================================== */
+
+#dashboard-instructions .instructions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 20px 24px;
+}
+
+#dashboard-instructions .instructions-item {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* Section icons */
+
+#dashboard-instructions .instructions-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 34px;
+  height: 34px;
+
+  background: rgba(56, 189, 248, 0.1);
+  color: #0284c7;
+  border-radius: 8px;
+}
+
+/* Section text */
+
+#dashboard-instructions .instructions-content {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+#dashboard-instructions .instructions-content h3 {
+  display: block;
+  width: auto;
+  margin: 0 0 5px;
+  padding: 0;
+
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+
+  writing-mode: horizontal-tb;
+  word-break: normal;
+}
+
+#dashboard-instructions .instructions-content p {
+  display: block;
+  margin: 0;
+  padding: 0;
+
+  color: var(--mute);
+  font-size: 13px;
+  line-height: 1.65;
+
+  writing-mode: horizontal-tb;
+  overflow-wrap: break-word;
+}
+
+/* ========================================
+   Footer
+   ======================================== */
+
+#dashboard-instructions .instructions-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+
+  margin-top: 18px;
+  padding-top: 12px;
+
+  border-top: 1px solid var(--line);
+}
+
+#dashboard-instructions .instructions-done {
+  width: auto;
+  min-width: 80px;
+  margin: 0;
+  padding: 7px 16px;
+
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* ========================================
+   Highlight widget settings buttons
+   ======================================== */
+
+.dashboard-help-active [data-help-settings] {
+  outline: 2px solid #38bdf8 !important;
+  outline-offset: 3px;
+
+  color: #0284c7 !important;
+  background: rgba(56, 189, 248, 0.15) !important;
+
+  animation: settings-highlight 1.8s ease-in-out infinite;
+}
+
+@keyframes settings-highlight {
+  0%, 100% {
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+  }
+
+  50% {
+    box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.28);
+  }
+}
+
+/* ========================================
+   Dark mode
+   ======================================== */
+
+:root[data-theme="dark"] .header-help-button.active,
+:root[data-theme="dark"] #dashboard-instructions .instructions-title-icon,
+:root[data-theme="dark"] #dashboard-instructions .instructions-icon {
+  color: #67e8f9;
+}
+
+:root[data-theme="dark"].dashboard-help-active
+[data-help-settings] {
+  color: #67e8f9 !important;
+}
+
+/* ========================================
+   Keyboard accessibility
+   ======================================== */
+
+.header-help-button:focus-visible,
+.instructions-close:focus-visible,
+.instructions-done:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+/* ========================================
+   Tablet
+   ======================================== */
+
+@media (max-width: 1050px) {
+  #dashboard-instructions .instructions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ========================================
+   Mobile
+   ======================================== */
+
+@media (max-width: 767px) {
+  #dashboard-instructions {
+    margin: 12px 0 16px;
+    padding: 16px;
+    border-radius: 10px;
+  }
+
+  #dashboard-instructions #instructions-title {
+    font-size: 16px;
+  }
+
+  #dashboard-instructions .instructions-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .header-help-button {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+  }
+}
+
+/* ========================================
+   Reduced motion
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-help-active [data-help-settings] {
+    animation: none;
+  }
+}

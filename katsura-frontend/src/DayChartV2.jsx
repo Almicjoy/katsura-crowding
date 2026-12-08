@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { sensorName, weekdayName, weatherName, localizedDate } from "./i18n.js";
 import { useEffect, useRef, useState } from "react";
 import { api, dl, hl, tl, fmt, aggregateSlots, aggregateHour } from "./lib.js";
 
@@ -20,6 +22,7 @@ export default function DayChartV2({
   aggregation = 5,
   children,
 }) {
+  const { t } = useTranslation();
   const box = useRef(null);
   const [w, setW] = useState(1);
   const [sel, setSel] = useState(null);
@@ -81,7 +84,7 @@ export default function DayChartV2({
     return (
       <div>
         {children}
-        <p className="muted">No hours selected. Please select a valid time range.</p>
+        <p className="muted">{t("No hours selected. Please select a valid time range.")}</p>
       </div>
     );
   }
@@ -127,14 +130,15 @@ export default function DayChartV2({
   );
   const slotValue = (day, h, j) =>
     aggregateSlots(day?.hours?.[h]?.slot_counts ?? [], interval)[j] ?? null;
-  // Opaque colors are shared by the SVG and legend, so they match exactly.
-  const positive = "#F16B78"; // observed excess above historical mean
-  const negative = "#58B6F5"; // historical excess above observed count
-  const neutral = "#DCE5EF";  // observed count, up to the historical mean
+  const neutral = "var(--chart-bar)";
+  const peakColor = "#6ee7b7";
+  const historicalColor = "var(--daychart-history, #d97706)";
+  const historicalOpacity = 0.38;
+  const historicalMarker = "var(--daychart-history-marker, #b45309)";
 
   // Geometry: one time axis, so a bar sits exactly under the hour it belongs to
   const H = 300,
-    m = { l: 38, r: 10, t: 10, b: 26 };
+    m = { l: 42, r: 12, t: 24, b: 28 };
   const iw = Math.max(1, w - m.l - m.r),
     ih = H - m.t - m.b;
   const peak = Math.max(
@@ -144,13 +148,13 @@ export default function DayChartV2({
     ...historical.map((b) => b.v ?? 0),
     ...(comparisonData ? hours.flatMap((h) => aggregateSlots(comparisonData?.hours?.[h]?.slot_counts ?? [], interval).filter((v) => v != null)) : []),
   );
-  // Keep the tallest observed bar close to the top, with 6% headroom.
+  // Keep the tallest observed bar close to the top, with 8% headroom.
   // Avoid niceMax(), which can round the axis far above the observed peak.
-  const max = peak * 1.06;
+  const max = peak * 1.08;
   const X = (t) => m.l + ((t - t0) / (t1 - t0)) * iw;
   const Y = (v) => m.t + ih - (v / max) * ih;
   const xi = (i) => X(hours[i] + 0.5); // center of each hour for rain bars
-  const barW = Math.max(0.6, (iw * slotH) / (t1 - t0) - 1);
+  const barW = (iw * slotH) / (t1 - t0);
   const rainMax = Math.max(0, ...rain.filter((v) => v != null));
   const rmax = Math.max(2, rainMax);
   const step = Math.ceil(n / (w < 480 ? 5 : 10));
@@ -183,12 +187,11 @@ export default function DayChartV2({
     if (!next) return;
     setSelectedSlot(next);
     setSel(next.h);
-    setHov(next);
+    setHov(null);
   };
   const activeSlot = hov ?? selectedSlot;
   const selectedValue = selectedSlot ? slotValue(data, selectedSlot.h, selectedSlot.slot) : null;
 
-  const barOpacity = () => 1; // Full opacity keeps bar colors identical to legend swatches.
 
   // Tooltip while hovering
   let tip = null;
@@ -200,22 +203,22 @@ export default function DayChartV2({
     tip = (
       <>
         <b>
-          {hl(activeSlot.h)} to {hl(activeSlot.h + 1)}
+          {hl(activeSlot.h)}–{hl(activeSlot.h + 1)}
         </b>
         <div>
-          {tl(activeSlot.h, activeSlot.slot * interval)} block: {block == null ? "no data" : `${fmt(block)} devices`}
+          {tl(activeSlot.h, activeSlot.slot * interval)} {t("block:")} {block == null ? t("no data") : t("deviceCount", {count: fmt(block)})}
         </div>
         <div>
           <i className="dot" style={{ background: neutral, opacity: 1, filter: "none", border: "none" }} />
-          Selected day: {block == null ? "no data" : `${fmt(block)} devices`}
+          {t("Selected day:")} {block == null ? t("no data") : t("deviceCount", {count: fmt(block)})}
         </div>
-        {reference != null && block != null && (
-          <div>Day-type mean: {fmt(reference, 1)} devices ({block >= reference ? "+" : ""}{fmt(block - reference, 1)})</div>
+        {reference != null && (
+          <div>{t("Day-type mean:")} {t("deviceCount", {count: fmt(reference, 1)})}{block != null && ` (${block >= reference ? "+" : ""}${fmt(block - reference, 1)})`}</div>
         )}
         {wt && (
           <div className="muted">
-            {wt.condition}, {fmt(wt.temp_c, 1)} °C
-            {wt.precipitation_mm > 0 ? `, ${fmt(wt.precipitation_mm, 1)} mm rain` : ""}
+            {weatherName(wt.condition)}, {fmt(wt.temp_c, 1)} °C
+            {wt.precipitation_mm > 0 ? `, ${fmt(wt.precipitation_mm, 1)} mm ${t("Rain")}` : ""}
           </div>
         )}
       </>
@@ -231,17 +234,17 @@ export default function DayChartV2({
 
   return (
     <div>
-      {profileLoading && <p className="muted">Loading historical day-type average…</p>}
-      {profileError && <p className="err">Historical average: {profileError}</p>}
+      {profileLoading && <p className="muted">{t("Loading historical day-type average…")}</p>}
+      {profileError && <p className="err">{t("Historical average:")} {profileError}</p>}
       {!profileLoading && !profileError && dayTypeProfile?.sample_days === 0 && (
-        <p className="muted">No matching historical days are cached yet. Refresh to continue backfilling.</p>
+        <p className="muted">{t("No matching historical days are cached yet. Refresh to continue backfilling.")}</p>
       )}
       {dayTypeProfile?.sample_days > 0 && (
         <p className="muted">
-          Reference: {dayTypeProfile.day_type?.replaceAll("_", " ")}
-          {dayTypeProfile.day_type?.includes("weekday") ? ` (${dayTypeProfile.weekday})` : ""}
-          {` · ${dayTypeProfile.sample_days} historical days`}
-          {dayTypeProfile.pending_days > 0 ? ` · ${dayTypeProfile.pending_days} still pending` : ""}
+          {t("Reference:")} {t(dayTypeProfile.day_type, {defaultValue: dayTypeProfile.day_type})}
+          {dayTypeProfile.day_type?.includes("weekday") ? ` (${weekdayName(dayTypeProfile.weekday)})` : ""}
+          {` · ${t("historicalDays", {count: dayTypeProfile.sample_days})}`}
+          {dayTypeProfile.pending_days > 0 ? ` · ${t("pendingDays", {count: dayTypeProfile.pending_days})}` : ""}
         </p>
       )}
       <div ref={box} className="chartbox">
@@ -250,9 +253,10 @@ export default function DayChartV2({
           height={H}
           onPointerMove={pick}
           onPointerDown={selectBar}
-          onPointerLeave={(e) => e.pointerType === "mouse" && setHov(null)}
+          onPointerLeave={() => setHov(null)}
+          onPointerCancel={() => setHov(null)}
           role="img"
-          aria-label="Device counts compared with the historical mean for the selected day type"
+          aria-label={t("Device counts compared with the historical mean for the selected day type")}
         >
           {[0, 0.25, 0.5, 0.75, 1].map((t) => (
             <g key={t}>
@@ -263,87 +267,22 @@ export default function DayChartV2({
             </g>
           ))}
 
-          {/* the selected hour */}
-          {range.includes(hour) && (
-            <rect x={X(hour)} y={m.t} width={X(hour + 1) - X(hour)} height={ih} fill="var(--mute)" opacity=".08" />
-          )}
-
-          {/* Persistent selection band and outline across the entire plot. */}
-          {selectedSlot && (
-            <g pointerEvents="none">
-              <rect x={X(selectedSlot.h + selectedSlot.slot * slotH)} y={m.t}
-                width={Math.max(1, X(slotH) - X(0))} height={ih}
-                fill="#38bdf8" fillOpacity="0.13" stroke="#0284c7"
-                strokeWidth="1.5" />
-            </g>
-          )}
-
-          {/* Each interval uses the same horizontal footprint for all layers.
-              Gray = observed amount up to the mean; red = observed excess;
-              blue = the amount by which the historical mean exceeds observation.
-              No reference line is drawn; comparison is encoded by the colored difference. */}
-          {bars.map((b) => {
-            // Zero is a valid observation: show the full historical shortfall in blue.
-            if (b.v == null || !Number.isFinite(b.v)) return null;
-            const ref = referenceAt(b.h, b.j);
-            const x = X(b.h + b.j * slotH) + 0.5 + barW * 0.18;
-            const bw = Math.max(0.4, barW * 0.64);
-            const common = ref == null ? b.v : Math.min(b.v, ref);
-            const opacity = barOpacity(b);
-            return (
-              <g key={`comparison-${b.h}-${b.j}`} pointerEvents="none">
-                {common > 0 && (
-                  <rect x={x} y={Y(common)} width={bw}
-                    height={Y(0) - Y(common)} fill={neutral} opacity={opacity} />
-                )}
-                {ref != null && b.v > ref && (
-                  <rect x={x} y={Y(b.v)} width={bw}
-                    height={Y(ref) - Y(b.v)} fill={positive} opacity={opacity} />
-                )}
-                {ref != null && ref > b.v && (
-                  <rect x={x} y={Y(ref)} width={bw}
-                    height={Y(b.v) - Y(ref)} fill={negative} opacity={opacity} />
-                )}
-              </g>
-            );
-          })}
-
-          {/* Thin bright gray-white step line: each horizontal tread rests at the
-              actual count for its full interval. Missing values break the line;
-              zero is a valid count and remains on the baseline. */}
-          {(() => {
-            const paths = [];
-            let d = "";
-            let previous = null;
-            bars.forEach((b, i) => {
-              if (b.v == null || !Number.isFinite(b.v)) {
-                if (d) paths.push(d);
-                d = "";
-                previous = null;
-                return;
-              }
-              const x0 = X(b.h + b.j * slotH);
-              const x1 = X(b.h + (b.j + 1) * slotH);
-              const y = Y(b.v);
-              if (previous == null) {
-                d = `M ${x0} ${y} H ${x1}`;
-              } else {
-                // Vertical rise/drop at the interval boundary, then a flat tread.
-                d += ` V ${y} H ${x1}`;
-              }
-              previous = b;
-            });
-            if (d) paths.push(d);
-            return paths.map((path, i) => (
-              <path key={`actual-step-${i}`} d={path} fill="none"
-                stroke="#E8EDF2" strokeWidth="1.25"
-                strokeLinejoin="miter" strokeLinecap="butt"
-                pointerEvents="none" />
-            ));
-          })()}
-
+          {/* Historical reference remains visible even for unobserved periods. */}
+          {historical.map((b) => b.v == null || !Number.isFinite(b.v) ? null : (
+            <rect key={`historical-${b.h}-${b.j}`}
+              x={X(b.h + b.j * slotH) + barW * 0.1}
+              y={Y(b.v)} width={barW * 0.8} height={Y(0) - Y(b.v)}
+              fill={historicalColor} opacity={historicalOpacity} pointerEvents="none" />
+          ))}
+          {/* Observed bars use the same footprint as the prediction chart. */}
+          {bars.map((b) => b.v == null || !Number.isFinite(b.v) ? null : (
+            <rect key={`observed-${b.h}-${b.j}`}
+              x={X(b.h + b.j * slotH) + barW * 0.24}
+              y={Y(b.v)} width={barW * 0.52} height={Y(0) - Y(b.v)}
+              fill={highestBlock?.h === b.h && highestBlock?.j === b.j ? peakColor : neutral} pointerEvents="none" />
+          ))}
           {/* Optional second day's observed counts: a dashed violet step line.
-              This is separate from the day-type historical mean used for bar colors. */}
+              This is separate from the day-type historical mean shown as background bars. */}
           {comparisonData && (() => {
             const paths = [];
             let d = "";
@@ -366,27 +305,25 @@ export default function DayChartV2({
             if (d) paths.push(d);
             return paths.map((path, i) => (
               <path key={`comparison-step-${i}`} d={path} fill="none"
-                stroke="#C4A1FF" strokeWidth="1.5" strokeDasharray="5 3"
+                stroke="var(--daychart-comparison, #7c3aed)" strokeWidth="1.5" strokeDasharray="5 3"
                 strokeLinejoin="miter" pointerEvents="none" />
             ));
           })()}
 
-          {/* Highlight the highest observed block across the selected day. */}
+          {/* Compact peak annotation, offset from the tallest bar. */}
           {highestBlock && !peakIsLatest && (() => {
             const cx = X(highestBlock.h + (highestBlock.j + 0.5) * slotH);
             const cy = Y(highestBlock.v);
-            const labelWidth = 42;
-            const labelX = Math.max(m.l + labelWidth / 2, Math.min(w - m.r - labelWidth / 2, cx));
-            const labelY = Math.max(m.t + 1, cy - 25);
+            const direction = cx + 58 < w - m.r ? 1 : -1;
+            const endX = cx + direction * 15;
+            const endY = Math.max(10, cy - 13);
             return (
               <g pointerEvents="none">
-                <line x1={cx} x2={cx} y1={m.t + 19} y2={Y(0)}
-                  stroke="#fbbf24" strokeWidth="1.8" strokeDasharray="4 3" />
-                <circle cx={cx} cy={cy} r="5" fill="#ffffff" stroke="#b7791f" strokeWidth="2.5" />
-                <rect x={labelX - labelWidth / 2} y={labelY} width={labelWidth} height="17"
-                  rx="4" fill="#92400e" />
-                <text x={labelX} y={labelY + 12} textAnchor="middle"
-                  fontSize="10" fontWeight="700" fill="white">PEAK</text>
+                <line x1={cx} y1={cy} x2={endX} y2={endY}
+                  stroke={peakColor} strokeWidth="1" />
+                <text x={endX + direction * 3} y={endY + 3}
+                  textAnchor={direction === 1 ? "start" : "end"}
+                  fontSize="10" fontWeight="600" fill={peakColor}>{t("Peak")}</text>
               </g>
             );
           })()}
@@ -400,10 +337,10 @@ export default function DayChartV2({
             return (
               <g pointerEvents="none">
                 <line x1={cx} x2={cx} y1={m.t + 19} y2={Y(0)}
-                  stroke="#0891b2" strokeWidth="1.8" strokeDasharray="4 3" />
-                <circle cx={cx} cy={cy} r="5" fill="#ffffff" stroke="#0891b2" strokeWidth="2.5" />
-                <rect x={labelX - labelWidth / 2} y={m.t - 2} width={labelWidth} height="20" rx="5" fill={peakIsLatest ? "#92400e" : "#0e7490"} />
-                <text x={labelX} y={m.t + 12} textAnchor="middle" fontSize="10" fontWeight="700" fill="white">{peakIsLatest ? "PEAK · LATEST" : "LATEST"}</text>
+                  stroke="var(--chart-origin)" strokeWidth="1.8" strokeDasharray="4 3" visibility={peakIsLatest ? "hidden" : "visible"} />
+                <circle cx={cx} cy={cy} r="5" fill="#ffffff" stroke="var(--chart-origin)" strokeWidth="2.5" />
+                <rect x={labelX - labelWidth / 2} y={m.t - 2} width={labelWidth} height="20" rx="5" fill="#0e7490" />
+                <text x={labelX} y={m.t + 12} textAnchor="middle" fontSize="10" fontWeight="700" fill="white">{peakIsLatest ? t("PEAK · LATEST") : t("LATEST")}</text>
               </g>
             );
           })()}
@@ -424,6 +361,21 @@ export default function DayChartV2({
               ),
           )}
 
+          {/* Small reference ticks keep the mean visible when observations exceed it. */}
+          {historical.map((b) => b.v == null || !Number.isFinite(b.v) ? null : (
+            <line key={`reference-${b.h}-${b.j}`}
+              x1={X(b.h + b.j * slotH) + barW * 0.1}
+              x2={X(b.h + b.j * slotH) + barW * 0.9}
+              y1={Y(b.v)} y2={Y(b.v)} stroke={historicalMarker}
+              strokeWidth="2" pointerEvents="none" />
+          ))}
+
+          {activeSlot && hours.includes(activeSlot.h) && activeSlot.slot >= 0 && activeSlot.slot < 60 / interval && (
+            <rect x={X(activeSlot.h + activeSlot.slot * slotH)} y={m.t}
+              width={barW} height={ih} fill="#38bdf8" fillOpacity=".12"
+              stroke="#0284c7" strokeWidth="1" pointerEvents="none" />
+          )}
+
           {range.map(
             (hh, i) =>
               i % step === 0 && (
@@ -435,7 +387,7 @@ export default function DayChartV2({
 
           {mainAvg.every((v) => v == null) && (
             <text x={w / 2} y={H / 2} textAnchor="middle" className="axis">
-              No data yet for these hours
+              {t("No data yet for these hours")}
             </text>
           )}
         </svg>
@@ -453,27 +405,18 @@ export default function DayChartV2({
       </div>
 
       <div className="legend">
-        <span><i className="sw" style={{ display: "inline-block", width: 20, height: 0, borderTop: "1.25px solid #E8EDF2" }} />Observed count</span>
-        <span><i className="sw barbox" style={{ background: neutral, opacity: 1, filter: "none", border: "none" }} />Matched with historical mean</span>
-        <span><i className="sw barbox" style={{ background: positive, opacity: 1, filter: "none", border: "none" }} />Above historical mean</span>
-        <span><i className="sw barbox" style={{ background: negative, opacity: 1, filter: "none", border: "none" }} />Below historical mean</span>
-        {comparisonData && <span><i className="sw" style={{ display: "inline-block", width: 20, height: 0, borderTop: "1.5px dashed #C4A1FF" }} />{dl(comparisonDate)} (comparison day)</span>}
-        <span><i className="sw rainbox" />Rain, mm per hour{rainMax > 0 ? ` (tallest bar ${rainMax.toFixed(1)} mm)` : " (none)"}</span>
+        <span><i style={{ display: "inline-block", width: 14, height: 14, background: neutral, opacity: 1, filter: "none", border: "none", borderRadius: 2, flexShrink: 0 }} />{t("Observed count")}</span>
+        <span><i style={{ display: "inline-block", width: 14, height: 14, boxSizing: "border-box", background: "var(--daychart-history-swatch, #efd4ac)", borderTop: `2px solid ${historicalMarker}`, opacity: 1, filter: "none", flexShrink: 0 }} />{t("Historical day-type mean")}</span>
+        {comparisonData && <span><i className="sw" style={{ display: "inline-block", width: 20, height: 0, borderTop: "2px dashed var(--daychart-comparison, #7c3aed)" }} />{localizedDate(comparisonDate)}{t(" (comparison day)")}</span>}
+        <span><i className="sw rainbox" />{t("Rain, mm per hour")}{rainMax > 0 ? ` (${t("maximum")} ${rainMax.toFixed(1)} mm)` : t(" (none)")}</span>
       </div>
 
-      {latest && (
-        <div className="hour-info" style={{ borderLeft: "4px solid #0891b2", paddingLeft: 12, marginTop: 10 }}>
-          <strong>Latest available {interval}-minute interval</strong>
-          <div>{tl(latest.h, latest.j * interval)}–{tl(latest.h, (latest.j + 1) * interval)}: <b>{fmt(latest.v)} devices</b></div>
-          <div className="muted">Latest reported observation (not necessarily a live, in-progress count).</div>
-        </div>
-      )}
       {selectedSlot && (
         <div className="hour-info" style={{ borderLeft: "4px solid #0284c7", paddingLeft: 12, marginTop: 10 }}>
-          <strong>Selected interval: {tl(selectedSlot.h, selectedSlot.slot * interval)}–{tl(selectedSlot.h, (selectedSlot.slot + 1) * interval)}</strong>
-          <div>Selected day: {selectedValue == null ? "no data" : `${fmt(selectedValue)} devices`}</div>
+          <strong>{t("Selected interval:")} {tl(selectedSlot.h, selectedSlot.slot * interval)}–{tl(selectedSlot.h, (selectedSlot.slot + 1) * interval)}</strong>
+          <div>{t("Selected day:")} {selectedValue == null ? t("no data") : t("deviceCount", {count: fmt(selectedValue)})}</div>
           {referenceAt(selectedSlot.h, selectedSlot.slot) != null && selectedValue != null && (
-            <div>Day-type mean: {fmt(referenceAt(selectedSlot.h, selectedSlot.slot), 1)} devices</div>
+            <div>{t("Day-type mean:")} {t("deviceCount", {count: fmt(referenceAt(selectedSlot.h, selectedSlot.slot), 1)})}</div>
           )}
         </div>
       )}
@@ -483,23 +426,23 @@ export default function DayChartV2({
       {/* details for the selected hour */}
       <div className="hour-info">
         <h2>
-          {hl(hour)} to {hl(hour + 1)}
+          {hl(hour)}–{hl(hour + 1)}
         </h2>
         <p className="muted" style={{ margin: "2px 0 0" }}>
-          {dl(date, true)}
+          {localizedDate(date)}
         </p>
         {average == null ? (
-          <p className="muted">No data yet for this hour.</p>
+          <p className="muted">{t("No data yet for this hour.")}</p>
         ) : (
           <>
             <div className="stats">
               <div>
                 <b>{fmt(average)}</b>
-                <span className="muted">avg devices per 5 minutes</span>
+                <span className="muted">{t("avg devices per 5 minutes")}</span>
               </div>
               <div>
                 <b>{highestBlock ? fmt(highestBlock.v) : "–"}</b>
-                <span className="muted">highest {interval}-minute block today (selected range)</span>
+                <span className="muted">{t("highestBlock", { interval })}</span>
               </div>
             </div>
           </>
@@ -508,24 +451,24 @@ export default function DayChartV2({
 
         {w0 && (
           <>
-            <h2 className="sec">Weather{w0.forecast ? " (forecast)" : ""}</h2>
+            <h2 className="sec">{t("Weather")}{w0.forecast ? t(" (forecast)") : ""}</h2>
             <div className="stats">
               <div>
-                <b style={{ fontSize: 18 }}>{w0.condition}</b>
-                <span className="muted">conditions</span>
+                <b style={{ fontSize: 18 }}>{weatherName(w0.condition)}</b>
+                <span className="muted">{t("conditions")}</span>
               </div>
               <div>
                 <b>{fmt(w0.temp_c, 1)} °C</b>
-                <span className="muted">feels like {fmt(w0.feels_like_c)} °C</span>
+                <span className="muted">{t("feels like")} {fmt(w0.feels_like_c)} °C</span>
               </div>
               <div>
                 <b>{fmt(w0.precipitation_mm, 1)} mm</b>
-                <span className="muted">rain this hour</span>
+                <span className="muted">{t("rain this hour")}</span>
               </div>
               <div>
                 <b>{fmt(w0.wind_kmh)} km/h</b>
                 <span className="muted">
-                  humidity {fmt(w0.humidity_pct)}%, cloud {fmt(w0.cloud_cover_pct)}%
+                  {t("humidity")} {fmt(w0.humidity_pct)}%, {t("cloud")} {fmt(w0.cloud_cover_pct)}%
                 </span>
               </div>
             </div>

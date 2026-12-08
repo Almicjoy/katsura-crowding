@@ -1,0 +1,22 @@
+.widget-grid-item > .widget { height:100%; width:100%; min-height:0; }
+.widget-header { display:flex; align-items:center; gap:8px; }
+.widget-title { flex:1; min-width:0; }
+.widget-drag-handle { cursor:grab; }
+.widget-settings-button { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; flex:none; background:transparent; color:var(--mute); border:1px solid transparent; border-radius:6px; cursor:pointer; }
+.widget-settings-button:hover { color:var(--ink); border-color:var(--line); background:var(--card); }
+.widget-settings-dialog { box-sizing:border-box; width:min(480px,calc(100vw - 28px)); max-height:85dvh; padding:0; border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--ink); margin:auto; overflow:auto; box-shadow:0 16px 60px #0005; }
+.widget-settings-dialog::backdrop { background:#0008; }
+.widget-settings-inner { padding:20px; }
+.widget-settings-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+.widget-settings-head h2 { margin:0; font-size:18px; }
+.widget-config-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-bottom:12px; }
+.widget-config-fields > label:first-child, .widget-config-fields > .wide, .widget-config-fields > .time-range { grid-column:1/-1; }
+.widget-config-fields label, .widget-settings-dialog .custom-compare label { display:flex; flex-direction:column; gap:6px; min-width:0; color:var(--mute); font-size:13px; }
+.widget-config-fields .time-range { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.widget-config-fields select, .widget-config-fields input, .widget-settings-dialog .custom-compare input { box-sizing:border-box; width:100%; min-width:0; min-height:40px; padding:8px; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:7px; font:inherit; }
+.widget-settings-footer { display:flex; justify-content:flex-end; margin-top:18px; padding-top:14px; border-top:1px solid var(--line); }
+.widget-config-summary { font-size:12px; margin:0 0 10px; }
+.daily-widget-config .date-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; }
+.daily-widget-config .date-row .date { margin:0; }
+.daily-widget-config .date-info .sub { margin:6px 0; }
+@media(max-width:380px) { .widget-config-fields { grid-template-columns:1fr; } .widget-settings-inner { padding:14px; } }

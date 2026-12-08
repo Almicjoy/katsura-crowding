@@ -1,9 +1,12 @@
+import { WidgetSettingsContext } from "./WidgetSettingsContext.js";
+import { Settings } from "lucide-react";
+import "./WidgetConfig.css";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { useContainerWidth, GridLayout } from "react-grid-layout";
 
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
-import "./dashboard.css";
 
 const STORAGE_KEY = "katsura-dashboard-layout";
 
@@ -11,9 +14,10 @@ const STORAGE_KEY = "katsura-dashboard-layout";
 // profile replaces Weekday Profile. Keep their original IDs so existing
 // saved dashboard positions are preserved.
 const defaultLayout = [
-  { i: "daychart", x: 0, y: 0, w: 8, h: 12, minW: 4, minH: 7 },
+  { i: "daychart", x: 0, y: 0, w: 8, h: 12, minW: 4, minH: 10 },
   { i: "livemap", x: 8, y: 0, w: 4, h: 12, minW: 3, minH: 6 },
-  { i: "weekday", x: 0, y: 12, w: 12, h: 9, minW: 4, minH: 6 },
+  { i: "prediction", x: 0, y: 12, w: 12, h: 15, minW: 6, minH: 12 },
+  { i: "weekday", x: 0, y: 27, w: 12, h: 12, minW: 4, minH: 6 },
 ];
 
 function withMissingWidgets(saved) {
@@ -42,14 +46,18 @@ function loadLayout() {
   }
 }
 
-function Widget({ title, children }) {
+
+function Widget({ title, children, configurable }) {
+  const { t, i18n } = useTranslation();
+  const [open, setOpen] = useState(false);
   return (
     <div className="widget">
       <div className="widget-header">
         <span className="widget-title">{title}</span>
+        {configurable && <button type="button" className="widget-settings-button" data-help-settings="true" aria-label={t("Settings", { defaultValue: i18n.resolvedLanguage === "ja" ? "設定" : "Settings" })} aria-expanded={open} onClick={() => setOpen(v => !v)}><Settings size={17}/></button>}
         <span className="widget-drag-handle" aria-hidden="true">⠿</span>
       </div>
-      <div className="widget-content">{children}</div>
+      <div className="widget-content"><WidgetSettingsContext.Provider value={{open, close: () => setOpen(false)}}>{children}</WidgetSettingsContext.Provider></div>
     </div>
   );
 }
@@ -58,7 +66,10 @@ export default function Dashboard({
   dayChart,
   liveMap,
   weekdayProfile,
+  predictionChart,
+  layoutResetKey = 0,
 }) {
+  const { t, i18n } = useTranslation();
   const { width, containerRef, mounted } = useContainerWidth();
   const [layout, setLayout] = useState(loadLayout);
   const [isMobile, setIsMobile] = useState(
@@ -93,28 +104,28 @@ export default function Dashboard({
       console.warn("Could not reset dashboard layout:", error);
     }
   }
+  useEffect(() => {
+    if (layoutResetKey > 0) {
+      resetLayout();
+    }
+  }, [layoutResetKey]);
 
   const widgets = [
-    { id: "livemap", title: "Live Map", content: liveMap },
-    { id: "daychart", title: "Daily WiFi Activity — Day Type Average", content: dayChart },
-    { id: "weekday", title: "Historical WiFi Activity", content: weekdayProfile },
+    { id: "livemap", title: t("Live Map"), content: liveMap },
+    { id: "daychart", title: t("Daily WiFi Activity", { defaultValue: i18n.resolvedLanguage === "ja" ? "日別WiFi検知数" : "Daily WiFi Activity" }), content: dayChart },
+    { id: "weekday", title: t("Historical WiFi Activity"), content: weekdayProfile },
+    { id: "prediction", title: t("WiFi Activity Prediction"), content: predictionChart },
   ];
 
   return (
     <section className="dashboard">
-      <div className="dashboard-toolbar">
-        {!isMobile && (
-          <button type="button" className="btn dashboard-reset" onClick={resetLayout}>
-            Reset layout
-          </button>
-        )}
-      </div>
+
 
       {isMobile ? (
         <div className="dashboard-mobile">
           {widgets.map((widget) => (
             <div className="dashboard-mobile-item" key={widget.id}>
-              <Widget title={widget.title}>{widget.content}</Widget>
+              <Widget title={widget.title} configurable={widget.id !== "livemap"}>{widget.content}</Widget>
             </div>
           ))}
         </div>
@@ -126,17 +137,13 @@ export default function Dashboard({
               layout={layout}
               onLayoutChange={saveLayout}
               gridConfig={{ cols: 12, rowHeight: 30, margin: [12, 12] }}
-              dragConfig={{ enabled: true, handle: ".widget-header" }}
+              dragConfig={{ enabled: true, handle: ".widget-drag-handle" }}
               resizeConfig={{ enabled: true, handles: ["se", "sw", "ne", "nw"] }}
               compactor={null}
             >
               {widgets.map((widget) => (
-                <div key={widget.id} className="widget">
-                  <div className="widget-header">
-                    <span className="widget-title">{widget.title}</span>
-                    <span className="widget-drag-handle" aria-hidden="true">⠿</span>
-                  </div>
-                  <div className="widget-content">{widget.content}</div>
+                <div key={widget.id} className="widget-grid-item">
+                  <Widget title={widget.title} configurable={widget.id !== "livemap"}>{widget.content}</Widget>
                 </div>
               ))}
             </GridLayout>

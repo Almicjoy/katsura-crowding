@@ -258,3 +258,4 @@ models/lstm/historical_profiles/*.pkl
 
 # macOS metadata
 .DS_Store
+/backend/models/lstm/historical_profiles/*.pkl

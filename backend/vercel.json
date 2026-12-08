@@ -1,4 +1,11 @@
 {
   "version": 2,
-  "framework": null
+  "framework": null,
+  "functions": {
+    "api/predict_20min_auto.py": {
+      "includeFiles": "models/lstm/**",
+      "excludeFiles": "models/lstm/historical_profiles/*.pkl",
+      "maxDuration": 60
+    }
+  }
 }

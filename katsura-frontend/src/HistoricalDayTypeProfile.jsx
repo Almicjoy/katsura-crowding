@@ -1,4 +1,9 @@
+import WidgetSettings from "./WidgetSettings.jsx";
+import { useTranslation } from "react-i18next";
+import { sensorName, weekdayName, weatherName, localizedDate } from "./i18n.js";
 import { useEffect, useRef, useState } from "react";
+import { SENSORS } from "./config.js";
+import "./WidgetConfig.css";
 import { api } from "./lib.js";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -10,13 +15,16 @@ const TYPES = [
 ];
 const fmtTime = (i) => `${String(Math.floor(i / 12)).padStart(2, "0")}:${String((i % 12) * 5).padStart(2, "0")}`;
 
-export default function HistoricalDayTypeProfile({ sensorId }) {
+export default function HistoricalDayTypeProfile() {
+  const { t } = useTranslation();
+  const [sensorId, setSensorId] = useState("AMPM18-KJ016");
   const [dayType, setDayType] = useState("class_weekday");
   const [weekday, setWeekday] = useState(0);
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [hover, setHover] = useState(null);
+  const [selected, setSelected] = useState(null);
   const [width, setWidth] = useState(800);
   const wrapper = useRef(null);
 
@@ -37,6 +45,8 @@ export default function HistoricalDayTypeProfile({ sensorId }) {
 
   useEffect(() => {
     let cancelled = false;
+    setHover(null);
+    setSelected(null);
     setLoading(true);
     setError("");
     setProfile(null);
@@ -44,9 +54,7 @@ export default function HistoricalDayTypeProfile({ sensorId }) {
     if (selectedWeekday != null) params.set("weekday", String(selectedWeekday));
     api(`/api/historical_daytype_profile?${params.toString()}`)
       .then((body) => {
-        if (!Array.isArray(body?.slot_counts) || body.slot_counts.length !== 288) {
-          throw new Error("Expected 288 five-minute periods");
-        }
+        if (!Array.isArray(body?.slot_counts) || body.slot_counts.length !== 288) throw new Error("Expected 288 five-minute periods");
         return body;
       })
       .then((body) => { if (!cancelled) setProfile(body); })
@@ -63,33 +71,45 @@ export default function HistoricalDayTypeProfile({ sensorId }) {
   const plotW = W - left - right, plotH = H - top - bottom;
   const x = (i) => left + (i / 288) * plotW;
   const y = (v) => top + plotH * (1 - v / (max * 1.13));
-  const barWidth = Math.max(0.45, plotW / 288 - 0.2);
+  const barWidth = plotW / 288 * 0.8;
   const baseline = y(0);
+  const active = hover ?? selected;
+  const pick = (e) => {
+    const bounds = e.currentTarget.getBoundingClientRect();
+    return Math.max(0, Math.min(287, Math.floor((e.clientX - bounds.left) / Math.max(1, bounds.width) * 288)));
+  };
 
   return (
     <section className="card" ref={wrapper}>
-      <div className="controls" style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 12 }}>
-        <label>Day type
-          <select value={dayType} onChange={(e) => changeType(e.target.value)}>
-            {TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      <WidgetSettings>      <div className="widget-config-fields">
+        <label className="historical-sensor-field">{t("Sensor")}
+          <select value={sensorId} onChange={e => setSensorId(e.target.value)}>
+            {SENSORS.map(s => <option key={s.id} value={s.id}>{sensorName(s)}</option>)}
           </select>
         </label>
-        {dayType !== "holiday" && <label>Day of week
+        <label>{t("Day type")}
+          <select value={dayType} onChange={(e) => changeType(e.target.value)}>
+            {TYPES.map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
+          </select>
+        </label>
+        {dayType !== "holiday" && <label>{t("Day of week")}
           <select value={selectedWeekday} onChange={(e) => { setWeekday(Number(e.target.value)); setHover(null); }}>
-            {allowed.map((i) => <option key={i} value={i}>{DAYS[i]}</option>)}
+            {allowed.map((i) => <option key={i} value={i}>{weekdayName(DAYS[i])}</option>)}
           </select>
         </label>}
-        {dayType === "holiday" && <span className="muted">All holidays combined (no weekday filter)</span>}
+        {dayType === "holiday" && <span className="muted">{t("All holidays combined (no weekday filter)")}</span>}
       </div>
+</WidgetSettings>
+      <p className="muted widget-config-summary">{sensorName(SENSORS.find(s => s.id === sensorId))} · {t(TYPES.find(([v]) => v === dayType)?.[1])}{selectedWeekday != null && ` · ${weekdayName(DAYS[selectedWeekday])}`}</p>
       {error && <p className="err">{error}</p>}
-      {loading && <p className="muted">Loading historical observations…</p>}
+      {loading && <p className="muted">{t("Loading historical observations…")}</p>}
       {profile && <>
         <p className="muted" style={{ marginBottom: 8 }}>
-          {profile.sample_days} completed historical days · 288 five-minute periods · 00:00–24:00
-          {profile.pending_days > 0 ? ` · ${profile.pending_days} days pending cache backfill` : ""}
+          {t("historicalDays", {count: profile.sample_days})} · {t("288 five-minute periods")} · 00:00–24:00
+          {profile.pending_days > 0 ? ` · ${t("pendingDays", {count: profile.pending_days})}` : ""}
         </p>
-        {profile.sample_days === 0 ? <p className="muted">No historical observations are available yet.</p> : <>
-          <svg viewBox={`0 0 ${W} ${H}`} style={{ display: "block", width: "100%", height: H, overflow: "visible" }} role="img" aria-label="Mean historical Wi-Fi device counts over 288 five-minute intervals">
+        {profile.sample_days === 0 ? <p className="muted">{t("No historical observations are available yet.")}</p> : <>
+          <svg viewBox={`0 0 ${W} ${H}`} style={{ display: "block", width: "100%", height: H, overflow: "visible" }} role="img" aria-label={t("Mean historical Wi-Fi device counts over 288 five-minute intervals")}>
             {[0, 0.25, 0.5, 0.75, 1].map((f) => {
               const v = max * 1.13 * f;
               return <g key={f}><line x1={left} x2={W-right} y1={y(v)} y2={y(v)} stroke="currentColor" strokeOpacity=".13" />
@@ -107,26 +127,35 @@ export default function HistoricalDayTypeProfile({ sensorId }) {
                   y={y(Math.max(0, v))}
                   width={barWidth}
                   height={Math.max(0, baseline - y(Math.max(0, v)))}
-                  fill={i === peak ? "#fbbf24" : i === hover ? "#58B6F5" : "#DCE5EF"}
+                  fill={i === peak ? "#fbbf24" : "var(--chart-bar)"}
                 />
               ) : null
             )}
             {peak != null && values[peak] != null && (
               <text x={x(peak + 0.5)} y={Math.max(12, y(values[peak]) - 7)}
-                textAnchor="middle" fill="#b7791f" fontSize="11" fontWeight="bold">PEAK</text>
+                textAnchor="middle" fill="var(--chart-peak-label)" fontSize="11" fontWeight="bold">{t("PEAK")}</text>
             )}
-            <rect x={left} y={top} width={plotW} height={plotH} fill="transparent" onMouseMove={(e) => {
-              const bounds = e.currentTarget.getBoundingClientRect();
-              setHover(Math.max(0, Math.min(287, Math.floor(((e.clientX-bounds.left)/bounds.width)*288))));
-            }} onMouseLeave={() => setHover(null)} />
+            {active != null && <rect x={x(active)} y={top} width={plotW / 288} height={plotH}
+              fill="#38bdf8" fillOpacity=".12" stroke="#0284c7" strokeWidth="1" pointerEvents="none" />}
+            <rect x={left} y={top} width={plotW} height={plotH} fill="transparent"
+              onPointerMove={(e) => setHover(pick(e))}
+              onPointerLeave={() => setHover(null)}
+              onPointerCancel={() => setHover(null)}
+              onPointerDown={(e) => { setSelected(pick(e)); setHover(null); }} />
           </svg>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 10, marginTop: 8 }}>
-            <span><span style={{ color: "#DCE5EF" }}>▮</span> Historical mean count (bars)</span>
-            <span><span style={{ color: "#fbbf24" }}>●</span> Peak: {peak != null ? `${fmtTime(peak)}–${fmtTime(peak + 1)} · ${Number(profile.peak_count).toFixed(1)} devices` : "No peak available"}</span>
-            {hover != null && values[hover] != null && <span>{fmtTime(hover)} · {values[hover].toFixed(1)} devices</span>}
+            <span><span style={{ color: "var(--chart-bar)" }}>▮</span> {t("Historical mean count (bars)")}</span>
+            <span><span style={{ color: "#fbbf24" }}>●</span> {t("Peak:")} {peak != null ? `${fmtTime(peak)}–${fmtTime(peak + 1)} · ${t("deviceCount", {count: Number(profile.peak_count).toFixed(1)})}` : t("No peak available")}</span>
+          </div>
+          <div className="hour-info" style={{ marginTop: 8, minHeight: "2.8em", fontVariantNumeric: "tabular-nums" }}>
+            <strong>{t("Selected interval:")}</strong>{" "}
+            {active != null ? `${fmtTime(active)}–${fmtTime(active + 1)}` : "—"}
+            <div>{active != null && values[active] != null
+              ? t("deviceCount", {count: values[active].toFixed(1)})
+              : "—"}</div>
           </div>
         </>}
-        <p className="muted" style={{ marginTop: 8 }}>Only days before today (Japan time) are included; the current day is excluded.</p>
+        <p className="muted" style={{ marginTop: 8 }}>{t("Only days before today (Japan time) are included; the current day is excluded.")}</p>
       </>}
     </section>
   );
